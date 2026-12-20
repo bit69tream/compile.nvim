@@ -16,6 +16,7 @@ M.defaults = {
   close_on_success = false,
   notify = false,
   qflist = true,
+  inputCallback = nil,
   keymaps = {
     compile = nil,
     recompile = nil,

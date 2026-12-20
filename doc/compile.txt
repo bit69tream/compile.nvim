@@ -124,6 +124,7 @@ All options with their defaults:
     close_on_success = false,
     notify = false,
     qflist = true,
+    inputCallback = nil, -- function with the same signature as vim.ui.input
     keymaps = {
       compile = nil,
       recompile = nil,

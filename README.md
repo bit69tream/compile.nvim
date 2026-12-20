@@ -116,6 +116,7 @@ require("compile").setup({
   close_on_success = false,
   notify = false,
   qflist = true,
+  inputCallback = nil, -- function with the same interface as vim.ui.input
   keymaps = {
     compile = nil,
     recompile = nil,
