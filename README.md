@@ -2,6 +2,8 @@
 
 A compile window for Neovim. Inspired by the Focus editor.
 
+![Screenshot](./screenshot.png)
+
 ## Requirements
 
 - Neovim 0.10 or newer.
