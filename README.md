@@ -116,6 +116,7 @@ require("compile").setup({
   qflist = true,
   keymaps = {
     compile = nil,
+    recompile = nil,
     close = nil,
     cancel = nil,
   },
@@ -133,7 +134,7 @@ No global keymaps are created by default. You can set them by doing:
 
 ```lua
 require("compile").setup({
-  keymaps = { compile = "<leader>r", close = "<leader>R", cancel = nil },
+  keymaps = { compile = "<leader>r", recompile = "<leader>R", cancel = nil },
 })
 ```
 

@@ -95,6 +95,9 @@ function M.setup(opts)
   if keymaps.compile then
     vim.keymap.set("n", keymaps.compile, M.compile, { desc = "Compile" })
   end
+  if keymaps.recompile then
+    vim.keymap.set("n", keymaps.recompile, M.recompile, { desc = "Rerun the last compile command" })
+  end
   if keymaps.close then
     vim.keymap.set("n", keymaps.close, M.close, { desc = "Close compile output" })
   end

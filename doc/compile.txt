@@ -126,6 +126,7 @@ All options with their defaults:
     qflist = true,
     keymaps = {
       compile = nil,
+      recompile = nil,
       close = nil,
       cancel = nil,
     },
@@ -141,7 +142,7 @@ KEYMAPS
 No global keymaps are created by default.  Set your own wiht:
 >
   require("compile").setup({
-    keymaps = { compile = "<leader>r", close = "<leader>R" },
+    keymaps = { compile = "<leader>r", recompile = "<leader>R" },
   })
 <
 CUSTOM COMMANDS

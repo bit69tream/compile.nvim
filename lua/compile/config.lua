@@ -18,6 +18,7 @@ M.defaults = {
   qflist = true,
   keymaps = {
     compile = nil,
+    recompile = nil,
     close = nil,
     cancel = nil,
   },
