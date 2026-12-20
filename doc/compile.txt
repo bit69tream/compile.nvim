@@ -1,0 +1,208 @@
+*compile.nvim*  A compile window for Neovim
+
+==============================================================================
+CONTENTS                                                    *compile-contents*
+
+  1. Introduction ........................ |compile-intro|
+  2. Setup ............................... |compile-setup|
+  3. Commands ............................ |compile-commands|
+  4. Command detection ................... |compile-detection|
+  5. Configuration ....................... |compile-config|
+  6. Highlights .......................... |compile-highlights|
+  7. API ................................. |compile-api|
+
+==============================================================================
+1. INTRODUCTION                                             *compile-intro*
+
+`:Compile` detects a build command for the current project, asks you to
+confirm it, and streams stdout/stderr into a floating window in the
+bottom-right corner.  The window never splits, resizes or steals focus from
+the rest of your layout.
+
+Features:
+  - Asynchronous builds; the UI never blocks.
+  - Floating window anchored bottom-right; no splits, no focus stealing.
+  - Command detection from `.compile.json`, buffer overrides, project
+    markers and filetype fallbacks.
+  - Per-project command memory.
+  - Quickfix integration for gcc/clang, Jai and Odin errors.
+  - No dependencies.
+
+Requires Neovim 0.10 or later.
+
+==============================================================================
+2. SETUP                                                      *compile-setup*
+
+>
+  vim.pack.add({ { src = "https://your.git.server/compile.nvim" } })
+<
+
+==============================================================================
+3. COMMANDS                                                *compile-commands*
+
+:Compile                                                          *:Compile*
+  Detect a build command for the current buffer, ask for it with
+  |vim.ui.input()| and run it.  The prompt is pre-filled with the last
+  command used for the project, or the detected one if there is no history
+  yet.  History is stored in `stdpath("state")/compile.nvim/history.json`.
+
+:Recompile                                                    *:Recompile*
+  Run the last command for the project without prompting.
+
+:CompileCancel                                              *:CompileCancel*
+  Stop the running job.
+
+:CompileClose                                                *:CompileClose*
+  Close the output window and stop the running job.
+
+OUTPUT WINDOW KEYS
+
+  q       close the window
+  r       rerun the last command
+  CTRL-C  cancel the running job
+  Enter   jump to the file:line under the cursor
+
+The output buffer is a scratch buffer, so regular windows and buffers are
+never replaced.
+
+QUICKFIX
+
+Errors are parsed into the quickfix list after every run; use |:cnext|,
+|:cprev|, |:copen| or your picker to navigate them.  Supported formats
+include:
+  - gcc/clang: `file:line:col: message`
+  - Jai: `file:line,col: message`
+  - Odin: `file(line:col) message`
+  - `file(line) message` and `file:line: message`
+
+==============================================================================
+4. COMMAND DETECTION                                     *compile-detection*
+
+The project root is the nearest ancestor containing `.git`, `.compile.json`
+or any configured marker.  The command is taken from, in order:
+
+  1. `.compile.json` in the project root
+  2. `vim.b.compile_cmd` for the buffer
+  3. the first matching entry in `project_commands`
+  4. `filetype_commands` for the buffer's filetype
+
+Built-in project markers: `build.jai`, `first.jai`, `ols.json`, `Makefile`,
+`CMakeLists.txt`, `Cargo.toml`, `go.mod`, `build.zig`, `meson.build`,
+`package.json`, `SConstruct`, `Justfile`, `justfile`.
+
+Built-in filetype fallbacks: `c`, `cpp`, `jai`, `odin`.
+
+PROJECT OVERRIDE
+
+Create `.compile.json` in the project root:
+>
+  { "cmd": "make -j8", "cwd": "." }
+<
+`cwd` is relative to the project root.  A single buffer can override the
+command too:
+>
+  vim.b.compile_cmd = "make test"
+<
+
+==============================================================================
+5. CONFIGURATION                                             *compile-config*
+
+All options with their defaults:
+>
+  require("compile").setup({
+    win = {
+      anchor = "SE", -- SW, SE, NW or NE
+      width = 0.5, -- fraction of columns when <= 1, else absolute
+      height = 12,
+      border = "single",
+      title = " Run ",
+      title_pos = "right",
+      focus = false, -- do not steal focus when opening
+      zindex = 60,
+    },
+    auto_scroll = true,
+    close_on_success = false,
+    notify = false,
+    qflist = true,
+    keymaps = {
+      compile = nil,
+      close = nil,
+      cancel = nil,
+    },
+    project_commands = { ... }, -- see lua/compile/config.lua
+    filetype_commands = { ... },
+  })
+<
+`win` and `keymaps` are merged with the defaults; every other option
+replaces the default value entirely.
+
+KEYMAPS
+
+No global keymaps are created by default.  Set your own wiht:
+>
+  require("compile").setup({
+    keymaps = { compile = "<leader>r", close = "<leader>R" },
+  })
+<
+CUSTOM COMMANDS
+
+`project_commands` is checked in order.  Each entry has a `marker` (a file
+or directory name) and a `cmd` (a string or
+`function(root, bufnr) -> string|nil`):
+>
+  require("compile").setup({
+    project_commands = {
+      { marker = "build.zig.zon", cmd = "zig build" },
+      { marker = "Makefile", cmd = "make -j8" },
+    },
+  })
+<
+Providing your own list replaces the built-in one.
+
+`filetype_commands` values are strings or `function(ctx)` where
+`ctx = { buf, file, stem, dir, ft }`:
+>
+  require("compile").setup({
+    filetype_commands = {
+      odin = "odin run .",
+      c = function(ctx)
+        return ("cc -g -o %s %s"):format(
+          vim.fn.shellescape(ctx.stem),
+          vim.fn.shellescape(ctx.file)
+        )
+      end,
+    },
+  })
+<
+
+==============================================================================
+6. HIGHLIGHTS                                             *compile-highlights*
+
+CompileCmd         the `CMD:` line
+CompileInfo        informational lines
+CompileWarn        warnings
+CompileError       errors
+CompileSuccess     success summary
+CompileBorder      border while running
+CompileBorderOk    border after success
+CompileBorderErr   border after failure
+CompileTitle       window title
+
+All groups are defined with `default = true`, so a colorscheme can override
+them.
+
+==============================================================================
+7. API                                                           *compile-api*
+
+>
+  local compile = require("compile")
+
+  compile.setup(opts) -- configure the plugin, create the commands
+  compile.compile()   -- same as |:Compile|
+  compile.recompile() -- same as |:Recompile|
+  compile.rerun()     -- rerun the last command in this session
+  compile.cancel()    -- stop the running job
+  compile.close()     -- close the output window
+<
+
+vim:tw=78:ts=8:noet:ft=help:norl:
