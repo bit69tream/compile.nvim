@@ -29,7 +29,13 @@ function M.compile()
   local buf = source_buffer()
   local detected = detect.detect(buf, M.config)
   local default = history.get(detected.root) or detected.cmd
-  vim.ui.input({ prompt = "Compile command: ", default = default }, function(input)
+  local inputCallback = vim.ui.input
+
+  if M.config.inputCallback then
+    inputCallback = M.config.inputCallback
+  end
+
+  inputCallback({ prompt = "Compile command: ", default = default }, function(input)
     if input == nil then
       return
     end
